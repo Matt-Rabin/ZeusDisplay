@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Zeus Interface — 320×240</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css" />
+<style>
+  body {
+    margin: 0;
+    background: #0a0d10;
+    font-family: "Roboto", system-ui, sans-serif;
+    color: #e5e7eb;
+  }
+  .device-frame {
+    width: 320px;
+    height: 240px;
+    border-radius: 14px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5), 0 0 0 6px #1a1f24, 0 0 0 7px #000;
+    position: relative;
+    overflow: hidden;
+    background: #000;
+  }
+  .device-label {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: rgba(255,255,255,0.4);
+    text-transform: uppercase;
+    margin-top: 14px;
+    text-align: center;
+  }
+  .device-caption {
+    font-size: 11px;
+    color: rgba(255,255,255,0.55);
+    margin-top: 6px;
+    text-align: center;
+    max-width: 320px;
+    line-height: 1.4;
+  }
+
+  /* Flow diagram */
+  .flow-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 18px;
+  }
+  .flow-step {
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: rgba(107,200,233,0.12);
+    color: #6BC8E9;
+    font-size: 11px;
+    font-family: "JetBrains Mono", monospace;
+    letter-spacing: 1px;
+  }
+  .flow-step.start { background: rgba(107,233,143,0.15); color: #6BE98F; }
+  .flow-step.abort { background: rgba(233,107,107,0.15); color: #E96B6B; }
+  .flow-arrow { color: rgba(255,255,255,0.25); font-size: 14px; }
+
+  .proto-note {
+    margin-top: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: rgba(107,200,233,0.06);
+    border: 1px dashed rgba(107,200,233,0.3);
+    color: rgba(255,255,255,0.7);
+    font-size: 11px;
+    line-height: 1.5;
+    max-width: 340px;
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+<script type="text/babel" src="components/icons.jsx"></script>
+<script type="text/babel" src="components/chrome.jsx"></script>
+<script type="text/babel" src="components/screens-1.jsx"></script>
+<script type="text/babel" src="components/screens-2.jsx"></script>
+<script type="text/babel" src="components/screens-3.jsx"></script>
+<script type="text/babel" src="components/prototype.jsx"></script>
+<script type="text/babel" src="components/full-prototype.jsx"></script>
+
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+// Wrap every design frame in the plastic bezel
+const Device = ({ children }) => (
+  <div className="device-frame">{children}</div>
+);
+
+// Mini flow diagram component
+function FlowDiagram({ steps }) {
+  return (
+    <div className="flow-row">
+      {steps.map((s, i) => (
+        <React.Fragment key={i}>
+          <div className={`flow-step ${s.kind || ""}`}>{s.label}</div>
+          {i < steps.length - 1 && <div className="flow-arrow">→</div>}
+        </React.Fragment>
+      ))}
+    </div>
+  );
+}
+
+// -- App: design canvas with all sections
+function App() {
+  const [tweaks, setTweaks] = useTweaks({
+    accent: "#6BC8E9",
+    showBezel: true,
+    defaultMode: 1,
+    abortCountdown: 300
+  });
+
+  useEffect(() => {
+    document.documentElement.style.setProperty("--zeus-accent", tweaks.accent);
+  }, [tweaks.accent]);
+
+  const Frame = ({ children }) => tweaks.showBezel ? <Device>{children}</Device> : children;
+
+  return (
+    <>
+      <DesignCanvas title="Zeus Interface · 320×240">
+
+        {/* =========== FULL INTERACTIVE MOCKUP =========== */}
+        <DCSection id="full" title="Full interactive mockup">
+          <DCArtboard id="full-proto" label="Complete flow — tap to navigate" width={380} height={380}>
+            <Frame><FullPrototype /></Frame>
+            <div className="proto-note" style={{ marginTop: 10 }}>
+              Boot → Main Menu → tap any tile. In Clean: hold bottom bar 2s to start, tap mid-cycle to abort.
+              Back button (‹) in status bar returns to previous screen.
+            </div>
+          </DCArtboard>
+        </DCSection>
+
+        {/* =========== FLOWS =========== */}
+        <DCSection id="flows" title="Boot flow comparison">
+
+          <DCArtboard id="flow-menu" label="Flow A · Boot → Main Menu → Clean" width={380} height={340}>
+            <Frame><Prototype flow="menu-first" startState="boot" /></Frame>
+            <div style={{ padding: "0 8px" }}>
+              <FlowDiagram steps={[
+                { label: "BOOT", kind: "start" },
+                { label: "MENU" },
+                { label: "MODE" },
+                { label: "HOLD" },
+                { label: "CYCLE" },
+                { label: "DONE" },
+              ]} />
+              <div className="proto-note">
+                Menu-first gives access to Info / Maintenance / Settings before any cleaning action. Adds one tap to the common path.
+              </div>
+            </div>
+          </DCArtboard>
+
+          <DCArtboard id="flow-selector" label="Flow B · Boot → Mode Selector" width={380} height={340}>
+            <Frame><Prototype flow="selector-first" startState="boot" /></Frame>
+            <div style={{ padding: "0 8px" }}>
+              <FlowDiagram steps={[
+                { label: "BOOT", kind: "start" },
+                { label: "MODE" },
+                { label: "HOLD" },
+                { label: "CYCLE" },
+                { label: "DONE" },
+              ]} />
+              <div className="proto-note">
+                Selector-first gets users cleaning in 2 taps. Menu moved behind a gear icon on the status bar (not shown here — mockup below).
+              </div>
+            </div>
+          </DCArtboard>
+
+          <DCArtboard id="flow-play" label="Playable · tap cycle to abort" width={340} height={300}>
+            <Frame><Prototype flow="selector-first" startState="selector" /></Frame>
+            <div className="proto-note">
+              Hold at the bottom of the screen (where button hint is) for 2s to start. Click mid-cycle to trigger abort w/ ozone countdown.
+            </div>
+          </DCArtboard>
+        </DCSection>
+
+        {/* =========== CORE SCREENS =========== */}
+        <DCSection id="core" title="Core cleaning flow">
+          <DCArtboard id="boot" label="Boot" width={340} height={280}>
+            <Frame><ScreenBoot /></Frame>
+          </DCArtboard>
+          <DCArtboard id="menu" label="Main Menu" width={340} height={280}>
+            <Frame><ScreenMainMenu /></Frame>
+          </DCArtboard>
+          <DCArtboard id="sel" label="Mode Selector — Standard" width={340} height={280}>
+            <Frame><ScreenModeSelector index={1} /></Frame>
+          </DCArtboard>
+          <DCArtboard id="sel-q" label="Mode Selector — Quick" width={340} height={280}>
+            <Frame><ScreenModeSelector index={0} /></Frame>
+          </DCArtboard>
+          <DCArtboard id="sel-d" label="Mode Selector — Deep" width={340} height={280}>
+            <Frame><ScreenModeSelector index={2} /></Frame>
+          </DCArtboard>
+          <DCArtboard id="hold" label="Hold to Start · mid-hold" width={340} height={280}>
+            <Frame><ScreenHoldToStart holdProgress={0.55} seconds={1} /></Frame>
+          </DCArtboard>
+          <DCArtboard id="cycle" label="In-Cycle · sanitizing" width={340} height={280}>
+            <Frame><ScreenInCycle progress={0.42} remaining="1:45" phase="sanitizing" /></Frame>
+          </DCArtboard>
+          <DCArtboard id="cycle-p" label="In-Cycle · purging" width={340} height={280}>
+            <Frame><ScreenInCycle progress={0.94} remaining="0:12" phase="purging" /></Frame>
+          </DCArtboard>
+          <DCArtboard id="done" label="Cycle Complete" width={340} height={280}>
+            <Frame><ScreenComplete /></Frame>
+          </DCArtboard>
+        </DCSection>
+
+        {/* =========== ABORT =========== */}
+        <DCSection id="abort" title="Abort · ozone purge countdown">
+          <DCArtboard id="abort-confirm" label="Abort confirm · warning" width={340} height={280}>
+            <Frame><ScreenAbortConfirm purgeMinutes={5} /></Frame>
+          </DCArtboard>
+          <DCArtboard id="abort-5m" label="Abort · 5:00 remaining" width={340} height={280}>
+            <Frame><ScreenAbort secondsLeft={300} total={300} /></Frame>
+          </DCArtboard>
+          <DCArtboard id="abort-2m" label="Abort · 2:03 remaining" width={340} height={280}>
+            <Frame><ScreenAbort secondsLeft={123} total={300} /></Frame>
+          </DCArtboard>
+          <DCArtboard id="abort-end" label="Abort · almost safe" width={340} height={280}>
+            <Frame><ScreenAbort secondsLeft={12} total={300} /></Frame>
+          </DCArtboard>
+        </DCSection>
+
+        {/* =========== ERRORS =========== */}
+        <DCSection id="errors" title="Errors & warnings">
+          <DCArtboard id="err-filter" label="Filter missing" width={340} height={280}>
+            <Frame>
+              <ScreenError title="Filter missing"
+                message="Insert the filter cartridge before starting a cycle."
+                icon={<IconFilter size={24} color="var(--zeus-danger)" />} tone="err"
+                imgLabel={"INSERT\nFILTER"} />
+            </Frame>
+          </DCArtboard>
+          <DCArtboard id="err-door" label="Lid not closed" width={340} height={280}>
+            <Frame>
+              <ScreenError title="Lid not closed"
+                message="Seal the lid fully — ozone will not start until the latch reads closed."
+                icon={<IconDoor size={24} color="var(--zeus-danger)" />} tone="err"
+                imgLabel={"CLOSE\nLID"} />
+            </Frame>
+          </DCArtboard>
+          <DCArtboard id="warn-filter" label="Filter life low" width={340} height={280}>
+            <Frame>
+              <ScreenError title="Filter life low"
+                message="Only 4 hours left on this filter. Order a replacement soon."
+                icon={<IconFilter size={24} color="var(--zeus-accent-warm)" />} tone="warn"
+                imgLabel={"REPLACE\nFILTER"} />
+            </Frame>
+          </DCArtboard>
+          <DCArtboard id="err-fan" label="Fan fault" width={340} height={280}>
+            <Frame>
+              <ScreenError title="Fan fault"
+                message="Circulation fan is not spinning. Run Fan Self-Test from Maintenance."
+                icon={<IconFan size={24} color="var(--zeus-danger)" />} tone="err"
+                imgLabel={"FAN\nFAULT"} />
+            </Frame>
+          </DCArtboard>
+        </DCSection>
+
+        {/* =========== INFO / ONBOARDING =========== */}
+        <DCSection id="info" title="Info · walkthrough & tutorials">
+          <DCArtboard id="info-hub" label="Info hub" width={340} height={280}>
+            <Frame><ScreenInfoHub /></Frame>
+          </DCArtboard>
+          <DCArtboard id="onb-1" label="How to use · 1/4" width={340} height={280}>
+            <Frame><ScreenOnboarding step={0} /></Frame>
+          </DCArtboard>
+          <DCArtboard id="onb-2" label="How to use · 2/4" width={340} height={280}>
+            <Frame><ScreenOnboarding step={1} /></Frame>
+          </DCArtboard>
+          <DCArtboard id="onb-3" label="How to use · 3/4" width={340} height={280}>
+            <Frame><ScreenOnboarding step={2} /></Frame>
+          </DCArtboard>
+          <DCArtboard id="onb-4" label="How to use · 4/4" width={340} height={280}>
+            <Frame><ScreenOnboarding step={3} /></Frame>
+          </DCArtboard>
+          <DCArtboard id="tut-f-1" label="Filter swap · 1/4" width={340} height={280}>
+            <Frame><ScreenTutorialFilter step={1} /></Frame>
+          </DCArtboard>
+          <DCArtboard id="tut-f-2" label="Filter swap · 2/4" width={340} height={280}>
+            <Frame><ScreenTutorialFilter step={2} /></Frame>
+          </DCArtboard>
+          <DCArtboard id="tut-f-3" label="Filter swap · 3/4" width={340} height={280}>
+            <Frame><ScreenTutorialFilter step={3} /></Frame>
+          </DCArtboard>
+        </DCSection>
+
+        {/* =========== SYSTEM =========== */}
+        <DCSection id="system" title="Settings & maintenance">
+          <DCArtboard id="settings" label="Settings" width={340} height={280}>
+            <Frame><ScreenSettings /></Frame>
+          </DCArtboard>
+          <DCArtboard id="time-setter" label="Settings · Set time" width={340} height={280}>
+            <Frame><ScreenTimeSetter /></Frame>
+          </DCArtboard>
+          <DCArtboard id="maint" label="Maintenance" width={340} height={280}>
+            <Frame><ScreenMaintenance /></Frame>
+          </DCArtboard>
+        </DCSection>
+
+      </DesignCanvas>
+
+      {/* Tweaks panel */}
+      <TweaksPanel>
+        <TweakSection title="Accent">
+          <TweakColor label="Accent color" value={tweaks.accent}
+            onChange={v => setTweaks({ accent: v })} />
+        </TweakSection>
+        <TweakSection title="Display">
+          <TweakToggle label="Show device bezel" value={tweaks.showBezel}
+            onChange={v => setTweaks({ showBezel: v })} />
+        </TweakSection>
+        <TweakSection title="Mode preview">
+          <TweakRadio label="Default mode"
+            value={String(tweaks.defaultMode)}
+            options={[{value: "0", label: "Quick"}, {value: "1", label: "Standard"}, {value: "2", label: "Deep"}]}
+            onChange={v => setTweaks({ defaultMode: Number(v) })} />
+        </TweakSection>
+      </TweaksPanel>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
